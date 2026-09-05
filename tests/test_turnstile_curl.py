@@ -6,6 +6,7 @@ are both mocked. Run with:
     python -m unittest discover -s tests -v
 """
 
+import os
 import unittest
 from unittest import mock
 
@@ -108,6 +109,15 @@ class PeakBodyTests(unittest.TestCase):
         body = ch.to_peak_body(proxy="http://u:p@1.2.3.4:8000")
         self.assertEqual(body["proxy"], "http://u:p@1.2.3.4:8000")
 
+    def test_app_id_included_when_given(self):
+        ch = TurnstileChallenge(sitekey="0x1", url="https://x.example")
+        body = ch.to_peak_body(app_id="app_abc123")
+        self.assertEqual(body["appId"], "app_abc123")
+
+    def test_app_id_absent_when_unset(self):
+        ch = TurnstileChallenge(sitekey="0x1", url="https://x.example")
+        self.assertNotIn("appId", ch.to_peak_body())
+
 
 class PeakClientTests(unittest.TestCase):
     def test_solve_calls_peak_with_right_body_and_returns_token(self):
@@ -128,6 +138,38 @@ class PeakClientTests(unittest.TestCase):
         self.assertEqual(body["url"], "https://target.example/login")
         self.assertEqual(headers["X-API-Key"], "pk_test_key")
         self.assertEqual(headers["Content-Type"], "application/json")
+
+    def test_app_id_param_reaches_payload(self):
+        ch = parse_challenge(SAMPLE_HTML, "https://target.example/login")
+        client = PeakClient(api_key="pk_test_key", app_id="app_abc123")
+        with mock.patch("turnstile_curl.peak.transport.post_json") as post:
+            post.return_value = (200, PEAK_SUCCESS)
+            client.solve(ch)
+        body = post.call_args.args[1]
+        self.assertEqual(body["appId"], "app_abc123")
+
+    def test_app_id_absent_from_payload_when_unset(self):
+        ch = parse_challenge(SAMPLE_HTML, "https://target.example/login")
+        with mock.patch.dict("os.environ", {}, clear=False):
+            os.environ.pop("PEAK_APP_ID", None)
+            client = PeakClient(api_key="pk_test_key")
+            with mock.patch("turnstile_curl.peak.transport.post_json") as post:
+                post.return_value = (200, PEAK_SUCCESS)
+                client.solve(ch)
+        body = post.call_args.args[1]
+        self.assertNotIn("appId", body)
+
+    def test_app_id_falls_back_to_env(self):
+        ch = parse_challenge(SAMPLE_HTML, "https://target.example/login")
+        with mock.patch.dict(
+            "os.environ", {"PEAK_APP_ID": "app_from_env"}, clear=False
+        ):
+            client = PeakClient(api_key="pk_test_key")
+            with mock.patch("turnstile_curl.peak.transport.post_json") as post:
+                post.return_value = (200, PEAK_SUCCESS)
+                client.solve(ch)
+        body = post.call_args.args[1]
+        self.assertEqual(body["appId"], "app_from_env")
 
     def test_failure_response_raises(self):
         client = PeakClient(api_key="pk_test_key")

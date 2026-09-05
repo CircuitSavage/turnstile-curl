@@ -30,6 +30,11 @@ class TurnstileSession:
     proxy:
         Optional proxy applied to both the page fetch and the Peak solve, in
         ``http://user:pass@host:port`` form.
+    app_id:
+        Optional Peak app id. Falls back to the ``PEAK_APP_ID`` env var. When
+        set, Peak credits that app with revenue share on the solves this
+        session makes; it does not change the solve result. See
+        https://peak.fo/earn.
     """
 
     def __init__(
@@ -39,10 +44,11 @@ class TurnstileSession:
         impersonate: str = DEFAULT_IMPERSONATE,
         proxy: Optional[str] = None,
         peak_client: Optional[PeakClient] = None,
+        app_id: Optional[str] = None,
     ):
         self.impersonate = impersonate
         self.proxy = proxy
-        self.peak = peak_client or PeakClient(api_key)
+        self.peak = peak_client or PeakClient(api_key, app_id=app_id)
         self._session = None
 
     # -- curl_cffi plumbing -------------------------------------------------
@@ -136,14 +142,19 @@ def solve(
     api_key: Optional[str] = None,
     impersonate: str = DEFAULT_IMPERSONATE,
     proxy: Optional[str] = None,
+    app_id: Optional[str] = None,
     **kwargs,
 ) -> str:
     """One-shot: fetch ``url``, solve its Turnstile challenge, return the token.
+
+    Pass ``app_id`` (or set ``PEAK_APP_ID``) to earn Peak revenue share on the
+    solve; it is optional and does not change the result. See
+    https://peak.fo/earn.
 
     >>> from turnstile_curl import solve
     >>> token = solve("https://protected.example", api_key="pk_your_api_key")
     """
     with TurnstileSession(
-        api_key, impersonate=impersonate, proxy=proxy
+        api_key, impersonate=impersonate, proxy=proxy, app_id=app_id
     ) as session:
         return session.solve(url, **kwargs)

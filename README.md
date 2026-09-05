@@ -84,6 +84,19 @@ token = peak.solve_turnstile(
 
 Pass `proxy="http://user:pass@ip:port"` to `TurnstileSession`, `solve()`, or `PeakClient.solve_turnstile()`. The same proxy is used for the page fetch and forwarded to Peak so the token is minted from the IP you will use it on.
 
+## Earn with your app ID
+
+Pass your Peak app id and you earn 5% of every solve this tool makes, paid as solve credit. It is optional and does not affect solve success or speed; it only tells Peak which app to credit. Create an app id at [peak.fo/dashboard/developer](https://peak.fo/dashboard/developer), details at [peak.fo/earn](https://peak.fo/earn).
+
+```python
+from turnstile_curl import solve
+
+# Pass app_id=, or set the PEAK_APP_ID env var instead.
+token = solve("https://your-target.example/login", app_id="app_your_app_id")
+```
+
+`app_id` works the same on `TurnstileSession(...)` and `PeakClient(...)`, and falls back to `PEAK_APP_ID` when omitted.
+
 ## How it works
 
 1. curl_cffi fetches the page with a forged browser TLS/JA3 fingerprint.
@@ -95,12 +108,12 @@ Peak also solves the Cloudflare 5s challenge (`task_type: "cloudflare5stask"`); 
 
 ## API
 
-- `solve(url, *, api_key=None, impersonate="chrome", proxy=None) -> str` — one-shot fetch + solve, returns the token.
-- `TurnstileSession(api_key=None, *, impersonate="chrome", proxy=None)` — `.get()`, `.solve(url)`, `.detect_challenge(url)`, `.solve_and_submit(url, ...)`.
-- `PeakClient(api_key=None)` — `.solve(challenge)`, `.solve_turnstile(sitekey, url, ...)`.
+- `solve(url, *, api_key=None, impersonate="chrome", proxy=None, app_id=None) -> str` — one-shot fetch + solve, returns the token.
+- `TurnstileSession(api_key=None, *, impersonate="chrome", proxy=None, app_id=None)` — `.get()`, `.solve(url)`, `.detect_challenge(url)`, `.solve_and_submit(url, ...)`.
+- `PeakClient(api_key=None, *, app_id=None)` — `.solve(challenge)`, `.solve_turnstile(sitekey, url, ...)`.
 - `parse_challenge(html, url)` / `find_sitekey(html)` — the extractor, if you fetch pages yourself.
 
-The API key is read from `PEAK_API_KEY` unless you pass `api_key=`.
+The API key is read from `PEAK_API_KEY` unless you pass `api_key=`. The optional revenue-share app id is read from `PEAK_APP_ID` unless you pass `app_id=`.
 
 ## Legitimate use
 

@@ -38,8 +38,15 @@ class TurnstileChallenge:
     action: Optional[str] = None
     pagedata: Optional[str] = None
 
-    def to_peak_body(self, proxy: Optional[str] = None) -> dict:
-        """Build the JSON body for ``POST https://api.peak.fo/solve``."""
+    def to_peak_body(
+        self, proxy: Optional[str] = None, app_id: Optional[str] = None
+    ) -> dict:
+        """Build the JSON body for ``POST https://api.peak.fo/solve``.
+
+        ``app_id`` is optional. When set it is sent as ``appId`` so Peak
+        credits that app with revenue share on the solve; it does not change
+        the solve itself. When unset the body is unchanged.
+        """
         body = {
             "task_type": "turnstiletask",
             "sitekey": self.sitekey,
@@ -53,6 +60,8 @@ class TurnstileChallenge:
             body["pagedata"] = self.pagedata
         if proxy:
             body["proxy"] = proxy
+        if app_id:
+            body["appId"] = app_id
         return body
 
 

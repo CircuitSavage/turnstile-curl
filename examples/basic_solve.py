@@ -15,6 +15,8 @@ url = sys.argv[1] if len(sys.argv) > 1 else "https://your-protected-target.examp
 
 # Reads PEAK_API_KEY from the environment. Free key at https://peak.fo
 #.
+# Optional: set PEAK_APP_ID (or pass app_id=) to earn revenue share on solves.
+# See https://peak.fo/earn. It does not change the solve result.
 token = solve(url, api_key=os.environ.get("PEAK_API_KEY", "pk_your_api_key"))
 
 print("cf-turnstile-response token:")

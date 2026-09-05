@@ -22,6 +22,16 @@ def resolve_api_key(api_key: Optional[str] = None) -> str:
     return key
 
 
+def resolve_app_id(app_id: Optional[str] = None) -> Optional[str]:
+    """Return an explicit app id, else ``PEAK_APP_ID`` from the environment.
+
+    Optional. When set, it is sent with each solve so Peak credits that app
+    with revenue share; it never changes the solve result. Returns ``None``
+    when neither is provided. See https://peak.fo/earn.
+    """
+    return app_id or os.environ.get("PEAK_APP_ID")
+
+
 class PeakClient:
     """Thin wrapper over ``POST https://api.peak.fo/solve``."""
 
@@ -31,10 +41,14 @@ class PeakClient:
         *,
         endpoint: str = PEAK_SOLVE_URL,
         timeout: int = 120,
+        app_id: Optional[str] = None,
     ):
         self.api_key = resolve_api_key(api_key)
         self.endpoint = endpoint
         self.timeout = timeout
+        # Optional revenue-share app id, falls back to PEAK_APP_ID. When None
+        # the solve payload is unchanged. See https://peak.fo/earn.
+        self.app_id = resolve_app_id(app_id)
 
     def solve(
         self, challenge: TurnstileChallenge, *, proxy: Optional[str] = None
@@ -47,7 +61,7 @@ class PeakClient:
             "X-API-Key": self.api_key,
             "Content-Type": "application/json",
         }
-        body = challenge.to_peak_body(proxy=proxy)
+        body = challenge.to_peak_body(proxy=proxy, app_id=self.app_id)
         status, data = transport.post_json(
             self.endpoint, body, headers, timeout=self.timeout
         )
