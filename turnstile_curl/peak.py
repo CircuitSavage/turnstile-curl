@@ -60,6 +60,12 @@ class PeakClient:
         headers = {
             "X-API-Key": self.api_key,
             "Content-Type": "application/json",
+            # curl_cffi forges a full browser header set on its own and
+            # ignores this value; the stdlib-urllib fallback (used when
+            # curl_cffi is not installed) needs it; without it, Cloudflare
+            # in front of api.peak.fo 403s the exact "Python-urllib/x.y"
+            # default signature.
+            "User-Agent": "turnstile-curl/0.2.1 (+https://github.com/CircuitSavage/turnstile-curl)",
         }
         body = challenge.to_peak_body(proxy=proxy, app_id=self.app_id)
         status, data = transport.post_json(

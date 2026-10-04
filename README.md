@@ -15,7 +15,7 @@ turnstile-curl reads the Turnstile sitekey straight out of the returned markup, 
 ## Powered by Peak
 This package uses [Peak](https://peak.fo/?utm_source=github&utm_medium=readme&utm_campaign=packages&utm_content=turnstile-curl) to solve Turnstile.
 - Solve Cloudflare Turnstile & the 5s challenge in about a second
-- Pay only for successful solves — from $1 / 1,000
+- $0.90 per 1,000 successful Turnstile solves, down to $0.35 at volume
 - 1,000 free solves to start, no card.
 
 → [Get your free API key](https://peak.fo/?utm_source=github&utm_medium=readme&utm_campaign=packages&utm_content=turnstile-curl) · [Docs](https://peak.fo/docs/turnstile?utm_source=github&utm_medium=readme&utm_campaign=packages&utm_content=turnstile-curl) · [Pricing](https://peak.fo/pricing?utm_source=github&utm_medium=readme&utm_campaign=packages&utm_content=turnstile-curl)

@@ -16,7 +16,7 @@ from .parser import TurnstileChallenge, find_sitekey, parse_challenge
 from .peak import PEAK_SOLVE_URL, PeakClient
 from .session import TurnstileSession, solve
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = [
     "TurnstileSession",
