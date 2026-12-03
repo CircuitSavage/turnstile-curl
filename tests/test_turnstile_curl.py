@@ -97,7 +97,7 @@ class PeakBodyTests(unittest.TestCase):
             cdata="session-blob-123",
         )
         body = ch.to_peak_body()
-        self.assertEqual(body["task_type"], "turnstiletask")
+        self.assertEqual(body["task_type"], "turnstiletaskproxyless")
         self.assertEqual(body["sitekey"], "0x4AAAAAAADnPIDROrmt1Wwj")
         self.assertEqual(body["url"], "https://target.example/login")
         self.assertEqual(body["action"], "login")
@@ -108,6 +108,39 @@ class PeakBodyTests(unittest.TestCase):
         ch = TurnstileChallenge(sitekey="0x1", url="https://x.example")
         body = ch.to_peak_body(proxy="http://u:p@1.2.3.4:8000")
         self.assertEqual(body["proxy"], "http://u:p@1.2.3.4:8000")
+        self.assertEqual(body["task_type"], "turnstiletask")
+
+    def test_no_proxy_uses_proxyless_task(self):
+        """Peak rejects turnstiletask without a proxy (HTTP 400)."""
+        ch = TurnstileChallenge(sitekey="0x1", url="https://x.example")
+        body = ch.to_peak_body()
+        self.assertEqual(body["task_type"], "turnstiletaskproxyless")
+        self.assertNotIn("proxy", body)
+
+    def test_url_shaped_action_is_dropped(self):
+        """A JS `action: "/path"` is an AJAX target, not a widget action."""
+        html = (
+            '<form action="/login?x=1" method="POST">'
+            '<div class="cf-turnstile" data-sitekey="0x4AAAAAAADnPIDROrmt1Wwj">'
+            "</div></form>"
+            '<script>post({action: "/api/submit?step=2"})</script>'
+        )
+        ch = parse_challenge(html, "https://x.example")
+        self.assertIsNone(ch.action)
+        self.assertNotIn("action", ch.to_peak_body())
+
+    def test_stimulus_data_action_is_dropped(self):
+        html = (
+            '<button data-action="click->form#submit">Go</button>'
+            '<div class="cf-turnstile" data-sitekey="0x4AAAAAAADnPIDROrmt1Wwj"></div>'
+        )
+        self.assertIsNone(parse_challenge(html, "https://x.example").action)
+
+    def test_explicit_bad_action_is_not_sent(self):
+        ch = TurnstileChallenge(
+            sitekey="0x1", url="https://x.example", action="/not/an/action"
+        )
+        self.assertNotIn("action", ch.to_peak_body())
 
     def test_app_id_included_when_given(self):
         ch = TurnstileChallenge(sitekey="0x1", url="https://x.example")
@@ -133,7 +166,7 @@ class PeakClientTests(unittest.TestCase):
         args, kwargs = post.call_args
         endpoint, body, headers = args[0], args[1], args[2]
         self.assertEqual(endpoint, "https://api.peak.fo/solve")
-        self.assertEqual(body["task_type"], "turnstiletask")
+        self.assertEqual(body["task_type"], "turnstiletaskproxyless")
         self.assertEqual(body["sitekey"], "0x4AAAAAAADnPIDROrmt1Wwj")
         self.assertEqual(body["url"], "https://target.example/login")
         self.assertEqual(headers["X-API-Key"], "pk_test_key")

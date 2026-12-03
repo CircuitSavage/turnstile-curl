@@ -22,6 +22,17 @@ _DATA_ATTR = r"""data-{name}\s*=\s*["']([^"']*)["']"""
 # key: "value" reader for the turnstile.render(...) options object.
 _JS_OPT = r"""["']?{name}["']?\s*:\s*["']([^"']*)["']"""
 
+# Turnstile accepts an action of up to 32 characters from this set. Anything
+# else the page calls "action" (a URL in an AJAX config, a Stimulus
+# data-action) is not a widget action, and sending it fails the solve.
+_VALID_ACTION = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
+
+# Peak task names. The API takes "turnstiletask" only with a proxy; a solve
+# with no proxy must use the proxyless task or Peak answers HTTP 400
+# "Missing required fields: sitekey, url, proxy".
+TASK_TURNSTILE = "turnstiletask"
+TASK_TURNSTILE_PROXYLESS = "turnstiletaskproxyless"
+
 
 @dataclass
 class TurnstileChallenge:
@@ -46,15 +57,18 @@ class TurnstileChallenge:
         ``app_id`` is optional. When set it is sent as ``appId`` so Peak
         credits that app with revenue share on the solve; it does not change
         the solve itself. When unset the body is unchanged.
+
+        The task follows the proxy: ``turnstiletask`` with one,
+        ``turnstiletaskproxyless`` without.
         """
         body = {
-            "task_type": "turnstiletask",
+            "task_type": TASK_TURNSTILE if proxy else TASK_TURNSTILE_PROXYLESS,
             "sitekey": self.sitekey,
             "url": self.url,
         }
         if self.cdata:
             body["cdata"] = self.cdata
-        if self.action:
+        if self.action and _VALID_ACTION.match(self.action):
             body["action"] = self.action
         if self.pagedata:
             body["pagedata"] = self.pagedata
@@ -111,6 +125,8 @@ def parse_challenge(html: str, url: str) -> TurnstileChallenge:
         _JS_OPT.format(name="action"),
         html=html,
     )
+    if action and not _VALID_ACTION.match(action):
+        action = None
     pagedata = _first(
         _DATA_ATTR.format(name="pagedata"),
         _JS_OPT.format(name="pagedata"),

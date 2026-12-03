@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "turnstile-curl"
-version = "0.2.2"
+version = "0.2.3"
 description = "Solve Cloudflare Turnstile for curl_cffi with no browser, via the Peak API, keeping curl_cffi's TLS/JA3 speed."
 readme = "README.md"
 requires-python = ">=3.8"

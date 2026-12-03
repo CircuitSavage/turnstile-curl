@@ -101,10 +101,10 @@ token = solve("https://your-target.example/login", app_id="app_your_app_id")
 
 1. curl_cffi fetches the page with a forged browser TLS/JA3 fingerprint.
 2. turnstile-curl parses the sitekey (and `cData` / `action` / `pagedata` when present) from the `data-sitekey` container or a `turnstile.render(...)` call.
-3. It calls `POST https://api.peak.fo/solve` with `task_type: "turnstiletask"`, the sitekey, and the URL.
+3. It calls `POST https://api.peak.fo/solve` with the sitekey and the URL. The `task_type` follows the proxy: `turnstiletaskproxyless` when you pass none, `turnstiletask` when you pass `proxy=`. Both bill the same rate.
 4. Peak returns the token; you resubmit the form with it as `cf-turnstile-response`.
 
-Peak also solves the Cloudflare 5s challenge (`task_type: "cloudflare5stask"`); this package focuses on Turnstile.
+Peak also solves the Cloudflare 5s challenge (`task_type: "cloudflare5stask"`, proxy required); this package focuses on Turnstile.
 
 ## API
 
@@ -119,6 +119,8 @@ The API key is read from `PEAK_API_KEY` unless you pass `api_key=`. The optional
 
 Every exception subclasses `TurnstileCurlError`, so one `except` catches them all. Each has its own class and a message you can grep for.
 
+- **`PeakAPIError: Missing required fields: sitekey, url, proxy`** You are on 0.2.2 or older and called without a proxy. Those versions sent `turnstiletask` on every call, and Peak's API takes that task only with a `proxy`. Run `pip install -U turnstile-curl`. From 0.2.3 a call with no proxy sends `turnstiletaskproxyless`.
+- **`PeakAPIError: Solve failed - please try again` on every call, on 0.2.2 or older.** Check the page for a script that carries `action: "/some/path"` or an element with a `data-action` such as `click->form#submit`. Old versions read that value as the widget's `action` and sent it to Peak. A Turnstile action is at most 32 characters of letters, digits, `_` and `-`; 0.2.3 drops any value outside that set.
 - **`SitekeyNotFound: No Turnstile sitekey found in the page.`** The HTML curl_cffi received has no `data-sitekey` and no `turnstile.render(...)` call. Either the URL is not behind Turnstile, or the widget is built by a script bundle after load, and curl_cffi runs no JavaScript. Open the page in a browser, copy the sitekey from the network tab or the bundle, and call `PeakClient.solve_turnstile(sitekey, url)`. [How to find a Cloudflare Turnstile sitekey](https://blog.peak.fo/how-to-find-a-cloudflare-turnstile-sitekey/) shows where sites hide it.
 - **`MissingAPIKey: No Peak API key.`** Neither `api_key=` nor `PEAK_API_KEY` held a key. Keys start with `pk_`; the free one comes from the [dashboard](https://peak.fo/?utm_source=github&utm_medium=readme&utm_campaign=packages&utm_content=turnstile-curl).
 - **`PeakAPIError`** Peak answered with `success: false`, and the message is Peak's own reason. The exception carries `.status_code` and `.payload` for logging. Common causes: an empty balance, a sitekey that does not belong to the URL, or a `proxy=` Peak could not connect through. The [Cloudflare Turnstile error codes](https://blog.peak.fo/cloudflare-turnstile-error-codes/) post covers the widget-side codes (110200, 300030, 600010 and the rest) that sit behind many failed solves.

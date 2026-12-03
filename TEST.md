@@ -15,7 +15,7 @@ required** to run it:
   `turnstile.render({ sitekey: "0x..." })` call, plus optional
   `cData` / `action` / `pagedata`.
 - Peak is called with the correct body
-  (`task_type: "turnstiletask"`, right `sitekey`, right `url`) and headers
+  (`task_type: "turnstiletaskproxyless"` with no proxy, `"turnstiletask"` with one; right `sitekey`, right `url`) and headers
   (`X-API-Key`, `Content-Type: application/json`) at `https://api.peak.fo/solve`.
 - The returned token is `XXXX.TEST`.
 - A `success: false` response raises `PeakAPIError`; a page with no sitekey
